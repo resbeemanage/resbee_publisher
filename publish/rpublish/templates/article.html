@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Article {{ art.seq }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('issue', issue_id=iss.id) }}">← Volume {{ iss.volume }}, Issue {{ iss.number }}</a></p>
+<h1>{{ art.title or 'New article' }}</h1>
+{% if errors %}
+<div class="errbox" role="alert" tabindex="-1" id="errbox">
+  <p><strong>Fix these before saving:</strong></p>
+  <ul>{% for k, v in errors.items() %}<li>{{ v }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if art.legacy %}
+<p class="flash info">This article was imported from the old website. Its live page stays exactly as it is until you save changes here and publish the issue again.</p>
+{% endif %}
+
+<section class="card">
+  <h2>1. Article PDF</h2>
+  <div class="upload" id="upload" data-url="{{ url_for('article_pdf', art_id=art.id) }}" data-csrf="{{ csrf_token() }}" data-max="{{ max_mb }}">
+    <p class="current" id="pdfCurrent">
+      {% if art.pdf_file %}Current file: <strong>{{ art.pdf_name or 'article.pdf' }}</strong> ({{ (art.pdf_size / 1048576)|round(1) }} MB) · <a href="{{ url_for('article_pdf_view', art_id=art.id) }}" target="_blank" rel="noopener">Open</a>
+      {% else %}No PDF uploaded yet.{% endif %}
+    </p>
+    <label for="pdf" class="btn">{{ 'Replace PDF' if art.pdf_file else 'Choose PDF' }}</label>
+    <input id="pdf" type="file" accept="application/pdf,.pdf" class="sr-only">
+    <span class="hint">PDF only, up to {{ max_mb }} MB.</span>
+    <div class="progress" id="upProgress" hidden>
+      <div class="bar" role="progressbar" aria-label="Uploading PDF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      <p class="ptext" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<form method="post" class="form" novalidate id="artForm">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <section class="card">
+    <h2>2. Article details</h2>
+    <div class="grid4">
+      <div class="span4">
+        <label for="title">Title</label>
+        <input id="title" name="title" required value="{{ art.title }}">
+      </div>
+      <div>
+        <label for="seq">Article number</label>
+        <input id="seq" name="seq" type="number" min="1" max="999" value="{{ art.seq }}" {% if errors.seq %}aria-invalid="true"{% endif %}>
+      </div>
+      <div>
+        <label for="first_page">First page</label>
+        <input id="first_page" name="first_page" inputmode="numeric" value="{{ art.first_page }}" {% if errors.pages %}aria-invalid="true"{% endif %}>
+      </div>
+      <div>
+        <label for="last_page">Last page</label>
+        <input id="last_page" name="last_page" inputmode="numeric" value="{{ art.last_page }}" {% if errors.pages %}aria-invalid="true"{% endif %}>
+      </div>
+      <div>
+        <label for="doi">DOI <span class="hint">(optional)</span></label>
+        <input id="doi" name="doi" placeholder="10.xxxx/xxxxx" value="{{ art.doi }}" {% if errors.doi %}aria-invalid="true"{% endif %}>
+      </div>
+    </div>
+    <p class="hint">The page address will be <strong>/{{ iss.journal }}/archive/{{ slug }}/a{{ art.seq }}.html</strong></p>
+  </section>
+
+  <section class="card">
+    <h2>3. Authors</h2>
+    <fieldset class="authors" id="authors">
+      <legend class="sr-only">Authors</legend>
+      {% for a in art.authors %}
+      <div class="author" data-i="{{ loop.index0 }}">
+        <p class="aname">Author <span class="n">{{ loop.index }}</span></p>
+        <div class="grid4">
+          <div><label>Full name<input name="a_name" value="{{ a.name }}" autocomplete="off"></label></div>
+          <div><label>Email<input name="a_email" type="email" value="{{ a.email }}" autocomplete="off"></label></div>
+          <div class="span2"><label>Affiliation<input name="a_aff" value="{{ a.affiliation }}" autocomplete="off"></label></div>
+        </div>
+        <div class="arow">
+          <label class="check"><input type="checkbox" name="a_corr" value="{{ loop.index0 }}" {% if a.corresponding %}checked{% endif %}> Corresponding author (email shown on the page)</label>
+          <button type="button" class="btn ghost sm rm-author">Remove author</button>
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button type="button" class="btn sm" id="addAuthor">+ Add author</button>
+  </section>
+
+  <section class="card">
+    <h2>4. Abstract and keywords</h2>
+    <label for="abstract">Abstract <span class="hint">(leave an empty line between paragraphs)</span></label>
+    <textarea id="abstract" name="abstract" rows="9">{{ art.abstract }}</textarea>
+    <label for="keywords">Keywords <span class="hint">(separate with commas)</span></label>
+    <input id="keywords" name="keywords" value="{{ art.keywords }}">
+  </section>
+
+  <section class="card">
+    <h2>5. References</h2>
+    <label for="refs">One reference per line</label>
+    <textarea id="refs" name="refs" rows="10">{{ art.refs }}</textarea>
+    <p class="hint" id="refCount"></p>
+  </section>
+
+  <section class="card">
+    <h2>6. Dates</h2>
+    <div class="grid4">
+      <div><label for="received">Received</label><input id="received" name="received" type="date" value="{{ art.received }}"></div>
+      <div><label for="revised">Revised</label><input id="revised" name="revised" type="date" value="{{ art.revised }}"></div>
+      <div><label for="accepted">Accepted</label><input id="accepted" name="accepted" type="date" value="{{ art.accepted }}"></div>
+      <div><label for="published_date">Published <span class="hint">(optional)</span></label><input id="published_date" name="published_date" type="date" value="{{ art.published_date }}"></div>
+    </div>
+  </section>
+
+  <div class="actions bottom">
+    <a class="btn ghost" href="{{ url_for('issue', issue_id=iss.id) }}">Cancel</a>
+    <button type="submit" class="btn" name="then" value="preview" data-busy="Saving…">Save and preview</button>
+    <button type="submit" class="btn primary" data-busy="Saving…">Save article</button>
+  </div>
+</form>
+{% if iss.status == 'draft' %}
+<form method="post" action="{{ url_for('article_delete', art_id=art.id) }}" class="danger-zone" data-confirm="Remove this article from the issue?">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <button type="submit" class="btn danger sm" data-busy="Removing…">Remove article</button>
+</form>
+{% endif %}
+<template id="authorTpl">
+  <div class="author">
+    <p class="aname">Author <span class="n"></span></p>
+    <div class="grid4">
+      <div><label>Full name<input name="a_name" autocomplete="off"></label></div>
+      <div><label>Email<input name="a_email" type="email" autocomplete="off"></label></div>
+      <div class="span2"><label>Affiliation<input name="a_aff" autocomplete="off"></label></div>
+    </div>
+    <div class="arow">
+      <label class="check"><input type="checkbox" name="a_corr"> Corresponding author (email shown on the page)</label>
+      <button type="button" class="btn ghost sm rm-author">Remove author</button>
+    </div>
+  </div>
+</template>
+{% endblock %}

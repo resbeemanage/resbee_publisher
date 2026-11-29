@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ JOURNALS[j].code }} issues{% endblock %}
+{% block content %}
+<div class="head-row">
+  <div>
+    <p class="eyebrow">{{ JOURNALS[j].code }}</p>
+    <h1>{{ JOURNALS[j].name }}</h1>
+  </div>
+  <a class="btn primary" href="{{ url_for('issue_new', j=j) }}">+ Create issue</a>
+</div>
+<section class="card">
+  <h2 class="sr-only">Issues</h2>
+  {% if rows %}
+  <table class="tbl">
+    <thead><tr><th scope="col">Issue</th><th scope="col">Month</th><th scope="col">Articles</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <th scope="row">Volume {{ r.volume }}, Issue {{ r.number }}</th>
+        <td>{{ r.month }} {{ r.year }}</td>
+        <td>{{ r.n }}</td>
+        <td>{% if r.status == 'published' %}<span class="pill ok">Published</span>{% else %}<span class="pill draft">Draft</span>{% endif %}</td>
+        <td class="act"><a class="btn sm" href="{{ url_for('issue', issue_id=r.id) }}">{{ 'Continue' if r.status == 'draft' else 'Open' }}<span class="sr-only"> Volume {{ r.volume }}, Issue {{ r.number }}</span></a>
+          {% if r.status == 'published' %}<a class="link sm" href="/{{ j }}/archive/v{{ r.volume }}i{{ r.number }}/a1.html" target="_blank" rel="noopener">View live</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No issues yet. Create the first issue.</p>
+  {% endif %}
+</section>
+{% endblock %}

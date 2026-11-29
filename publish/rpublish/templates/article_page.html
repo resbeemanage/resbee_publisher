@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="robots" content="{{ 'noindex, nofollow' if preview else 'index, follow' }}">
+	<title>{{ art.title }} | {{ j.name }}</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="{{ art.abstract[:250] }}">
+	<meta name="citation_title" content="{{ art.title }}">
+{% for a in art.authors if a.name %}
+	<meta name="citation_author" content="{{ a.name }}">
+{% if a.affiliation %}
+	<meta name="citation_author_institution" content="{{ a.affiliation }}">
+{% endif %}
+{% endfor %}
+	<meta name="citation_publication_date" content="{{ pub_date.strftime('%Y/%m/%d') }}">
+	<meta name="citation_journal_title" content="{{ j.name }}">
+{% if j.issn %}
+	<meta name="citation_issn" content="{{ j.issn }}">
+{% endif %}
+	<meta name="citation_publisher" content="{{ publisher }}">
+	<meta name="citation_volume" content="{{ issue.volume }}">
+	<meta name="citation_issue" content="{{ issue.number }}">
+	<meta name="citation_firstpage" content="{{ art.first_page }}">
+	<meta name="citation_lastpage" content="{{ art.last_page }}">
+{% if doi %}
+	<meta name="citation_doi" content="{{ doi[16:] }}">
+{% endif %}
+{% if art.keywords %}
+	<meta name="citation_keywords" content="{{ art.keywords }}">
+{% endif %}
+	<meta name="citation_abstract_html_url" content="{{ base }}/{{ paths.html }}">
+	<meta name="citation_pdf_url" content="{{ base }}/{{ paths.pdf }}">
+	<link rel="canonical" href="{{ base }}/{{ paths.html }}">
+	<link rel="icon" href="/assets/article/img/rb-icon.png">
+	<link rel="stylesheet" href="/assets/article/css/bootstrap.min.css">
+	<link rel="stylesheet" href="/assets/article/css/font-awesome.min.css">
+	<link rel="stylesheet" href="/assets/article/css/style.css">
+	<link rel="stylesheet" href="/assets/article/css/article-extra.css">
+</head>
+<body>
+	<a class="skip" href="#main">Skip to content</a>
+{% if preview %}
+	<div class="preview-bar" role="status">Preview only. This page is not published yet.</div>
+{% endif %}
+	<header class="site-hdr">
+		<div class="container">
+			<a href="/"><img class="site-logo" src="/assets/article/img/resbee-logo.png" alt="Resbee Publishers home"></a>
+		</div>
+	</header>
+	<main id="main" class="sec section-content">
+		<div class="container">
+			<div class="row">
+				<div class="col-md-8 col-xs-12">
+					<div class="brk">
+						<p class="jname">{{ j.name }}{% if j.issn %}<span>ISSN: {{ j.issn }}</span>{% endif %}</p>
+					</div>
+					<h1>{{ art.title }}</h1>
+					<ul class="srl">
+{% for a in art.authors if a.name %}
+						<li>{{ a.name }}{% if a.corresponding %} <span class="corr" title="Corresponding author">*</span>{% endif %}</li>
+{% endfor %}
+					</ul>
+					<ul class="srl">
+						<li>Volume {{ issue.volume }} |</li>
+						<li>Issue {{ issue.number }} |</li>
+						<li>{{ issue.month }} {{ issue.year }}</li>
+{% if art.first_page %}
+						<li>| Pages {{ art.first_page }}–{{ art.last_page }}</li>
+{% endif %}
+					</ul>
+					<section class="bbs" aria-labelledby="h-abs">
+						<h2 class="secttl" id="h-abs">Abstract</h2>
+{% for para in art.abstract.split('\n\n') if para.strip() %}
+						<p>{{ para.strip() }}</p>
+{% endfor %}
+					</section>
+{% if refs_first %}
+					<section class="bbs" aria-labelledby="h-refs">
+						<h2 class="secttl" id="h-refs">References</h2>
+						<div class="box">
+							<ol class="refs">
+{% for r in refs_first %}
+								<li>{{ r }}</li>
+{% endfor %}
+{% for r in refs_more %}
+								<li class="ref-more" hidden>{{ r }}</li>
+{% endfor %}
+							</ol>
+{% if refs_more %}
+							<div class="center">
+								<button type="button" id="refsBtn" class="refs-btn" aria-expanded="false">Show all {{ refs_first|length + refs_more|length }} references</button>
+							</div>
+{% endif %}
+						</div>
+					</section>
+{% endif %}
+				</div>
+				<div class="col-md-4 col-xs-12">
+					<aside class="sbar" aria-label="Article details">
+						<div class="sidebar">
+							<h2 class="sbh">Access options</h2>
+							<div class="sidebarinr">
+								<div class="center">
+									<a href="/{{ paths.pdf }}" class="btn" target="_blank" rel="noopener"><img src="/assets/article/img/pdf-flat.png" width="30" alt=""> View article PDF</a>
+								</div>
+								<details class="cite">
+									<summary>Cite this article</summary>
+									<p class="apa">{{ apa }}</p>
+									<p class="dl"><a href="/{{ paths.bib }}" download>BibTeX</a> · <a href="/{{ paths.ris }}" download>RIS (EndNote, Zotero, Mendeley)</a></p>
+								</details>
+							</div>
+{% if doi %}
+							<p class="doi">DOI: <a href="{{ doi }}">{{ doi }}</a></p>
+{% endif %}
+						</div>
+						<div class="sidebar">
+							<h2 class="sbh">Author information</h2>
+							<div class="sidebarinr">
+								<h3>Affiliations</h3>
+{% for a in art.authors if a.name %}
+								<p><strong>{{ a.name }}</strong>{% if a.affiliation %}<br>{{ a.affiliation }}{% endif %}{% if a.corresponding and a.email %}<br><a href="mailto:{{ a.email }}">{{ a.email }}</a>{% endif %}</p>
+{% endfor %}
+							</div>
+						</div>
+						<div class="sidebar">
+							<h2 class="sbh">Publisher Information</h2>
+							<div class="sidebarinr">
+								<ul class="pdet">
+{% if art.received %}
+									<li>Received<p>{{ human_date(art.received) }}</p></li>
+{% endif %}
+{% if art.revised %}
+									<li>Revised<p>{{ human_date(art.revised) }}</p></li>
+{% endif %}
+{% if art.accepted %}
+									<li>Accepted<p>{{ human_date(art.accepted) }}</p></li>
+{% endif %}
+								</ul>
+{% if keywords %}
+								<div class="ttl2"><span>Keywords</span></div>
+								<div class="inr">
+									<p class="kw">{{ keywords }}</p>
+								</div>
+{% endif %}
+							</div>
+							<p class="pub">Publisher : {{ publisher }}</p>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</div>
+	</main>
+	<script>
+	(function () {
+		var b = document.getElementById('refsBtn');
+		if (!b) return;
+		var total = b.textContent;
+		b.addEventListener('click', function () {
+			var open = b.getAttribute('aria-expanded') === 'true';
+			document.querySelectorAll('.ref-more').forEach(function (li) { li.hidden = open; });
+			b.setAttribute('aria-expanded', open ? 'false' : 'true');
+			b.textContent = open ? total : 'Show fewer references';
+		});
+	})();
+	</script>
+</body>
+</html>

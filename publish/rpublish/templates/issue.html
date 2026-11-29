@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Volume {{ iss.volume }}, Issue {{ iss.number }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="{{ url_for('issues', j=iss.journal) }}">← {{ JOURNALS[iss.journal].code }} issues</a></p>
+<div class="head-row">
+  <div>
+    <p class="eyebrow">{{ JOURNALS[iss.journal].code }} · {{ 'Published' if iss.status == 'published' else 'Draft' }}</p>
+    <h1>Volume {{ iss.volume }}, Issue {{ iss.number }} · {{ iss.month }} {{ iss.year }}</h1>
+  </div>
+</div>
+<div class="cols">
+  <div class="main-col">
+    <section class="card">
+      <h2>Issue details</h2>
+      <form method="post" class="form grid4" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        {% include "_issue_fields.html" %}
+        <div class="span4 actions"><button type="submit" class="btn" data-busy="Saving…">Save details</button></div>
+      </form>
+      {% if iss.status == 'published' %}<p class="hint">Changing the volume or issue number of a published issue creates new page addresses. The old pages stay online.</p>{% endif %}
+    </section>
+    <section class="card">
+      <div class="head-row tight">
+        <h2>Articles ({{ arts|length }})</h2>
+        <form method="post" action="{{ url_for('article_new', issue_id=iss.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn primary" data-busy="Adding…">+ Add article</button>
+        </form>
+      </div>
+      {% if arts %}
+      <ol class="alist">
+        {% for a in arts %}
+        <li>
+          <span class="num" aria-hidden="true">{{ a.seq }}</span>
+          <div class="ainfo">
+            <a class="atitle" href="{{ url_for('article', art_id=a.id) }}">{{ a.title or 'Untitled article' }}</a>
+            <p class="ameta">{{ a.authors|map(attribute='name')|select|join(', ') or 'No authors yet' }}{% if a.first_page %} · pages {{ a.first_page }}–{{ a.last_page }}{% endif %} · /{{ iss.journal }}/archive/{{ slug }}/a{{ a.seq }}.html</p>
+          </div>
+          {% if a.missing %}
+          <span class="pill warn">Needs {{ a.missing|join(', ') }}</span>
+          {% else %}
+          <span class="pill ok">Ready</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="empty">No articles yet. Add the first article.</p>
+      {% endif %}
+    </section>
+  </div>
+  <aside class="side-col">
+    <section class="card sticky">
+      <h2>Publish</h2>
+      {% if ready %}
+      <p>All {{ arts|length }} articles are ready. Publishing writes the article pages and PDFs to the website and adds the issue to the Archive.</p>
+      {% elif arts %}
+      <p>{{ arts|selectattr('missing')|list|length }} of {{ arts|length }} articles still need details. <strong>Publish</strong> turns on when every article is ready.</p>
+      {% else %}
+      <p>Add at least one article first.</p>
+      {% endif %}
+      <button type="button" id="publishBtn" class="btn primary wide" data-url="{{ url_for('issue_publish', issue_id=iss.id) }}"
+              data-job="{{ url_for('job', job_id='JOB') }}" data-csrf="{{ csrf_token() }}" {% if not ready %}disabled aria-disabled="true"{% endif %}>
+        {{ 'Publish changes' if iss.status == 'published' else 'Publish issue' }}
+      </button>
+      <div class="progress" id="pubProgress" hidden>
+        <div class="bar" role="progressbar" aria-label="Publishing" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+        <p class="ptext" aria-live="polite"></p>
+      </div>
+      {% if iss.status == 'published' %}
+      <p class="hint">Live at <a href="/{{ iss.journal }}/archive/{{ slug }}/a1.html" target="_blank" rel="noopener">/{{ iss.journal }}/archive/{{ slug }}/</a></p>
+      {% else %}
+      <form method="post" action="{{ url_for('issue_delete', issue_id=iss.id) }}" class="danger-zone" data-confirm="Delete this draft issue and all its articles?">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn danger sm" data-busy="Deleting…">Delete draft issue</button>
+      </form>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

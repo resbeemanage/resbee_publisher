@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block title %}Publish{% endblock %} · Resbee Publish</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+<script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="{{ url_for('issues') }}">Resbee <span>Publish</span></a>
+    {% if session.get('uid') %}
+    {% set cur_j = j if j is defined else (iss.journal if iss is defined else '') %}
+    <nav class="jtabs" aria-label="Journals">
+      {% for key, jj in JOURNALS.items() %}
+      <a href="{{ url_for('issues', j=key) }}" {% if cur_j == key %}aria-current="page"{% endif %}>{{ jj.code }}</a>
+      {% endfor %}
+    </nav>
+    <form method="post" action="{{ url_for('logout') }}" class="out">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <span class="who">{{ session.get('email') }}</span>
+      <button type="submit" class="btn ghost sm" data-busy="Signing out…">Sign out</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+<main id="main" class="wrap">
+  <div aria-live="polite" class="flashes">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ cat }}" role="{{ 'alert' if cat == 'error' else 'status' }}">{{ msg }}</p>
+  {% endfor %}
+  </div>
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

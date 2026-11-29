@@ -1,0 +1,24 @@
+{% set d = data if data is defined else iss %}
+<div>
+  <label for="volume">Volume</label>
+  <input id="volume" name="volume" type="number" min="1" max="999" required value="{{ d.volume or '' }}" {% if errors.volume %}aria-invalid="true" aria-describedby="e-volume"{% endif %}>
+  {% if errors.volume %}<p class="err" id="e-volume">{{ errors.volume }}</p>{% endif %}
+</div>
+<div>
+  <label for="number">Issue</label>
+  <input id="number" name="number" type="number" min="1" max="99" required value="{{ d.number or '' }}" {% if errors.number %}aria-invalid="true" aria-describedby="e-number"{% endif %}>
+  {% if errors.number %}<p class="err" id="e-number">{{ errors.number }}</p>{% endif %}
+</div>
+<div>
+  <label for="month">Month</label>
+  <select id="month" name="month" required {% if errors.month %}aria-invalid="true" aria-describedby="e-month"{% endif %}>
+    <option value="">Choose…</option>
+    {% for m in MONTHS %}<option {% if d.month == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  {% if errors.month %}<p class="err" id="e-month">{{ errors.month }}</p>{% endif %}
+</div>
+<div>
+  <label for="year">Year</label>
+  <input id="year" name="year" type="number" min="2000" max="2100" required value="{{ d.year or '' }}" {% if errors.year %}aria-invalid="true" aria-describedby="e-year"{% endif %}>
+  {% if errors.year %}<p class="err" id="e-year">{{ errors.year }}</p>{% endif %}
+</div>
